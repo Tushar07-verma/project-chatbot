@@ -1,0 +1,246 @@
+{% extends 'layout.html' %}
+
+{% block title %}- Chat with {{ other_user.username }}{% endblock %}
+
+{% block content %}
+<div class="row h-100 chat-layout slide-up-animation">
+    <div class="col-lg-8 mx-auto position-relative h-100">
+        <div class="card chat-card border-0 shadow-lg d-flex flex-column h-100 overflow-hidden">
+            <!-- Header -->
+            <div
+                class="card-header bg-white border-bottom p-3 d-flex align-items-center justify-content-between chat-header-gradient">
+                <div class="d-flex align-items-center text-white">
+                    <a href="{{ url_for('dashboard') }}"
+                        class="btn btn-sm btn-link text-white text-decoration-none me-3 chat-back-btn">
+                        <i class="fa-solid fa-arrow-left"></i>
+                    </a>
+                    <div class="position-relative me-3">
+                        <div
+                            class="avatar avatar-md rounded-circle text-white fw-bold d-flex align-items-center justify-content-center gradient-bg-{{ other_user.id % 5 + 1 }} border border-2 border-white">
+                            {{ other_user.username[0]|upper }}
+                        </div>
+                        <span
+                            class="status-indicator position-absolute profile-status shadow-sm {% if other_user.is_online %}bg-success{% else %}bg-secondary{% endif %}"
+                            id="chat_status_{{ other_user.id }}"></span>
+                    </div>
+                    <div>
+                        <h5 class="mb-0 fw-bold">{{ other_user.username }}</h5>
+                        <small class="text-white-50" id="chat_status_text_{{ other_user.id }}">
+                            {% if other_user.is_online %}Online{% else %}Offline{% endif %}
+                        </small>
+                    </div>
+                </div>
+                <div>
+                    <button class="btn btn-sm text-white border-0 icon-btn-hover"><i
+                            class="fa-solid fa-video"></i></button>
+                    <button class="btn btn-sm text-white border-0 icon-btn-hover ms-2"><i
+                            class="fa-solid fa-phone"></i></button>
+                    <button class="btn btn-sm text-white border-0 icon-btn-hover ms-2"><i
+                            class="fa-solid fa-ellipsis-v"></i></button>
+                </div>
+            </div>
+
+            <!-- Messages Area -->
+            <div class="card-body p-4 chat-messages chat-bg" id="chatArea">
+                {% if messages %}
+                {% for message in messages %}
+                {% if message.sender_id == current_user.id %}
+                <!-- Sent Message -->
+                <div class="d-flex justify-content-end mb-4 message-row slide-in-right">
+                    <div class="msg-bubble sent-msg shadow-sm">
+                        <div class="msg-content">{{ message.content }}</div>
+                        <div class="msg-meta text-end mt-1 text-white-50">
+                            <small><i class="fa-solid fa-check-double fa-xs me-1"></i> {{
+                                message.timestamp.strftime('%H:%M') }}</small>
+                        </div>
+                    </div>
+                </div>
+                {% else %}
+                <!-- Received Message -->
+                <div class="d-flex justify-content-start mb-4 message-row slide-in-left">
+                    <div
+                        class="avatar avatar-sm rounded-circle text-white fw-bold d-flex align-items-center justify-content-center gradient-bg-{{ other_user.id % 5 + 1 }} me-2 align-self-end mb-1 shadow-sm">
+                        {{ other_user.username[0]|upper }}
+                    </div>
+                    <div class="msg-bubble recv-msg shadow-sm">
+                        <div class="msg-content">{{ message.content }}</div>
+                        <div class="msg-meta text-start mt-1 text-muted">
+                            <small>{{ message.timestamp.strftime('%H:%M') }}</small>
+                        </div>
+                    </div>
+                </div>
+                {% endif %}
+                {% endfor %}
+                {% else %}
+                <div class="text-center text-muted my-5" id="noMessages">
+                    <div class="mb-3">
+                        <div class="icon-circle bg-light d-inline-flex mx-auto" style="width: 80px; height: 80px;">
+                            <i class="fa-regular fa-comment-dots fa-2x text-muted"></i>
+                        </div>
+                    </div>
+                    <p class="mb-0">No messages yet. Say hi to {{ other_user.username }}!</p>
+                    <small class="text-muted">Start a conversation to see it here.</small>
+                </div>
+                {% endif %}
+            </div>
+
+            <!-- Input Area -->
+            <div class="card-footer bg-white border-top p-3 chat-input-area">
+                <form id="chatForm">
+                    <div class="input-group chat-input-group shadow-sm p-1 bg-light rounded-pill border">
+                        <button type="button" class="btn btn-link text-muted ms-2"><i
+                                class="fa-regular fa-face-smile fa-lg"></i></button>
+                        <button type="button" class="btn btn-link text-muted"><i
+                                class="fa-solid fa-paperclip fa-lg"></i></button>
+                        <input type="text" id="messageInput" class="form-control border-0 bg-light px-3 py-2"
+                            placeholder="Type a message..." autocomplete="off">
+                        <button type="submit"
+                            class="btn btn-primary rounded-circle send-btn m-1 d-flex align-items-center justify-content-center shadow-sm"
+                            style="width: 40px; height: 40px;">
+                            <i class="fa-solid fa-paper-plane"></i>
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    // Configuration object to avoid global namespace pollution and linter errors
+    window.chatConfig = {
+        room: JSON.parse('{{ room|tojson|safe }}'),
+        otherUserId: JSON.parse('{{ other_user.id|tojson|safe }}'),
+        otherUsername: JSON.parse('{{ other_user.username|tojson|safe }}')
+    };
+
+    document.addEventListener('DOMContentLoaded', () => {
+        const socket = io();
+        const config = window.chatConfig;
+
+        // Auto-scroll to bottom function
+        const chatArea = document.getElementById('chatArea');
+        function scrollToBottom(smooth = false) {
+            if (smooth) {
+                chatArea.scrollTo({ top: chatArea.scrollHeight, behavior: 'smooth' });
+            } else {
+                chatArea.scrollTop = chatArea.scrollHeight;
+            }
+        }
+
+        // Connect to Socket.IO and join specific room
+        socket.on('connect', () => {
+            socket.emit('join', { room: config.room });
+        });
+
+        // Initial scroll
+        scrollToBottom();
+
+        // Message elements
+        const chatForm = document.getElementById('chatForm');
+        const messageInput = document.getElementById('messageInput');
+
+        // Shared send function
+        function sendMessage() {
+            const content = messageInput.value.trim();
+            if (content) {
+                socket.emit('send_message', {
+                    receiver_id: config.otherUserId,
+                    content: content,
+                    room: config.room
+                });
+                messageInput.value = '';
+                messageInput.focus();
+            }
+        }
+
+        chatForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            sendMessage();
+        });
+
+        messageInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                sendMessage();
+            }
+        });
+
+        messageInput.focus();
+
+        // Safe HTML escaping
+        function escapeHTML(str) {
+            if (!str) return '';
+            return String(str).replace(/[&<>'"]/g, tag => ({
+                '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;'
+            }[tag] || tag));
+        }
+
+        // Time formatting helper
+        function formatFriendlyTime() {
+            const now = new Date();
+            let h = now.getHours();
+            let m = now.getMinutes();
+            return (h < 10 ? '0' + h : h) + ':' + (m < 10 ? '0' + m : m);
+        }
+
+        // Message receiver
+        socket.on('receive_message', (data) => {
+            const noMsgEl = document.getElementById('noMessages');
+            if (noMsgEl) noMsgEl.remove();
+
+            // Reference window-global variable correctly
+            const isSent = data.sender_id === window.currentUserId;
+            const timeStr = data.timestamp ? data.timestamp.split(' ')[1].substring(0, 5) : formatFriendlyTime();
+            const safeContent = escapeHTML(data.content);
+
+            let messageBox = '';
+            if (isSent) {
+                messageBox = `
+                <div class="d-flex justify-content-end mb-4 message-row slide-in-bottom">
+                    <div class="msg-bubble sent-msg shadow-sm">
+                        <div class="msg-content">${safeContent}</div>
+                        <div class="msg-meta text-end mt-1 text-white-50">
+                            <small><i class="fa-solid fa-check-double fa-xs me-1"></i> ${timeStr}</small>
+                        </div>
+                    </div>
+                </div>`;
+            } else {
+                const initial = config.otherUsername.charAt(0).toUpperCase();
+                const colorClass = `gradient-bg-${(config.otherUserId % 5) + 1}`;
+                messageBox = `
+                <div class="d-flex justify-content-start mb-4 message-row slide-in-bottom">
+                    <div class="avatar avatar-sm rounded-circle text-white fw-bold d-flex align-items-center justify-content-center ${colorClass} me-2 align-self-end mb-1 shadow-sm">
+                        ${initial}
+                    </div>
+                    <div class="msg-bubble recv-msg shadow-sm">
+                        <div class="msg-content">${safeContent}</div>
+                        <div class="msg-meta text-start mt-1 text-muted">
+                            <small>${timeStr}</small>
+                        </div>
+                    </div>
+                </div>`;
+            }
+
+            chatArea.insertAdjacentHTML('beforeend', messageBox);
+            scrollToBottom(true);
+        });
+
+        // User presence listener
+        socket.on('user_status', (data) => {
+            if (data.user_id == config.otherUserId) {
+                const dot = document.getElementById('chat_status_' + data.user_id);
+                const text = document.getElementById('chat_status_text_' + data.user_id);
+
+                if (dot && text) {
+                    const isOnline = data.status === 'online';
+                    dot.className = `status-indicator position-absolute profile-status shadow-sm ${isOnline ? 'bg-success' : 'bg-secondary'}`;
+                    text.innerText = isOnline ? 'Online' : 'Offline';
+                }
+            }
+        });
+    });
+</script>
+{% endblock %}

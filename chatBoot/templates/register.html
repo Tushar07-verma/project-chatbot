@@ -1,0 +1,47 @@
+{% extends 'layout.html' %}
+
+{% block title %}- Register{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center align-items-center auth-container">
+    <div class="col-md-5 col-lg-4">
+        <div class="card default-card auth-card shadow-lg glass-effect border-0">
+            <div class="card-body p-5">
+                <div class="text-center mb-4">
+                    <div class="auth-icon-wrapper mb-3">
+                        <i class="fa-solid fa-user-plus display-4 text-primary auth-icon slide-up-animation"></i>
+                    </div>
+                    <h2 class="auth-title">Create Account</h2>
+                    <p class="text-muted small">Join ChatBoot today</p>
+                </div>
+
+                <form method="POST" action="">
+                    <div class="mb-4 input-group-custom">
+                        <label for="username" class="form-label text-muted small fw-bold">USERNAME</label>
+                        <div class="input-group">
+                            <span class="input-group-text bg-transparent border-end-0"><i class="fa-solid fa-user text-muted"></i></span>
+                            <input type="text" class="form-control border-start-0" id="username" name="username" required placeholder="Choose a username" autocomplete="username">
+                        </div>
+                    </div>
+                    
+                    <div class="mb-4 input-group-custom">
+                        <label for="password" class="form-label text-muted small fw-bold">PASSWORD</label>
+                        <div class="input-group">
+                            <span class="input-group-text bg-transparent border-end-0"><i class="fa-solid fa-lock text-muted"></i></span>
+                            <input type="password" class="form-control border-start-0" id="password" name="password" required placeholder="Create a password" autocomplete="new-password">
+                        </div>
+                    </div>
+                    
+                    <div class="d-grid mb-4 mt-2">
+                        <button type="submit" class="btn btn-primary btn-lg premium-btn">SIGN UP <i class="fa-solid fa-user-check ms-2 btn-icon"></i></button>
+                    </div>
+                </form>
+
+                <div class="text-center mt-3 border-top pt-4">
+                    <p class="text-muted small mb-0">Already have an account? <a href="{{ url_for('login') }}" class="text-decoration-none fw-bold text-primary">Log in instead</a></p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

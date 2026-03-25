@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>ChatBoot - Chat</title>
+  <link rel="stylesheet" href="style.css">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+</head>
+<body class="chat-page">
+  <div class="app-container">
+    <div class="sidebar">
+      <div class="sidebar-header">
+        <div class="user-info">
+          <div class="avatar" id="my-avatar">U</div>
+          <h3 id="current-user-display" class="truncate">Loading...</h3>
+        </div>
+        <button id="logoutBtn" class="btn outline-btn btn-sm">Logout</button>
+      </div>
+      <div class="search-box">
+        <input type="text" id="search-userInput" placeholder="Search user by username...">
+        <button id="searchUserBtn" class="btn primary-btn btn-sm">Search</button>
+      </div>
+      <div id="search-result" class="search-result"></div>
+      <div class="contacts-header">Recent Chats</div>
+      <div class="contact-list" id="contact-list">
+        <!-- Contacts populated via JS -->
+      </div>
+    </div>
+    
+    <div class="chat-area" id="chat-area" style="display: none;">
+      <div class="chat-header">
+        <div class="user-info">
+          <div class="avatar" id="chat-avatar"></div>
+          <div class="chat-user-details">
+            <h3 id="active-chat-user"></h3>
+            <span class="status online">Online</span>
+          </div>
+        </div>
+      </div>
+      <div class="messages" id="messages-container">
+        <!-- Messages will go here -->
+      </div>
+      <div class="message-input-area">
+        <input type="text" id="msg-input" placeholder="Type a message..." autocomplete="off">
+        <button id="send-btn" class="send-btn">
+          <svg viewBox="0 0 24 24" width="24" height="24" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round" class="css-i6dzq1"><line x1="22" y1="2" x2="11" y2="13"></line><polygon points="22 2 15 22 11 13 2 9 22 2"></polygon></svg>
+        </button>
+      </div>
+    </div>
+    
+    <div id="no-chat-selected" class="no-chat-selected">
+        <div class="empty-state">
+          <svg viewBox="0 0 24 24" width="64" height="64" stroke="currentColor" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
+          <h3>Welcome to ChatBoot</h3>
+          <p>Select a user to start chatting or search for someone new.</p>
+        </div>
+    </div>
+  </div>
+  <script src="script.js"></script>
+</body>
+</html>

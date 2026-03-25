@@ -1,0 +1,169 @@
+{% extends 'layout.html' %}
+
+{% block title %}- Dashboard{% endblock %}
+
+{% block content %}
+<div class="row fade-in-section">
+    <div class="col-lg-12 mb-4">
+        <div class="card search-card shadow-sm border-0 bg-white">
+            <div class="card-body p-4">
+                <div class="d-flex align-items-center mb-3">
+                    <a class="navbar-brand text-dark fw-bold brand-logo" href="{% if current_user.is_authenticated %}{{ url_for('dashboard') }}{% else %}{{ url_for('login') }}{% endif %}">
+                        <div class="logo-icon-wrapper d-inline-flex align-items-center justify-content-center me-2">
+                            <i class="fa-solid fa-bolt text-warning fa-sm"></i>
+                        </div>
+                        <span class="logo-text">ChatBoot</span>
+                    </a>
+                    <h4 class="card-title mb-0 fw-bold ms-auto">Find Friends</h4>
+                </div>
+                <div class="search-bar-wrapper position-relative">
+                    <i class="fa-solid fa-search search-icon text-muted"></i>
+                    <input type="text" id="searchInput" class="form-control form-control-lg modern-search-input py-3" placeholder="Search for users by username...">
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row fade-in-section" style="animation-delay: 0.1s;">
+    <div class="col-lg-12">
+        <div class="welcome-header mb-5 d-flex align-items-end justify-content-between">
+            <div>
+                <h2 class="fw-bold mb-1">Hello, {{ current_user.username }}! 👋</h2>
+                <p class="text-muted mb-0">Connect with your friends and start chatting.</p>
+            </div>
+            <div class="stats-badge d-none d-md-flex align-items-center bg-white shadow-sm px-3 py-2 rounded-pill">
+                <span class="pulse-dot me-2"></span>
+                <span class="small fw-semibold text-muted"><span id="total_users">{{ users|length }}</span> Users Available</span>
+            </div>
+        </div>
+        
+        <div class="d-flex align-items-center justify-content-between mb-4 mt-2">
+            <h4 class="mb-0 fw-bold header-title">Your Network</h4>
+            <div class="filter-controls">
+                <button class="btn btn-sm btn-light rounded-pill px-3 active">All</button>
+            </div>
+        </div>
+        
+        <div class="row g-4" id="usersList">
+            {% for user in users %}
+                <div class="col-md-6 col-lg-4 user-card-wrapper" data-username="{{ user.username|lower }}">
+                    <div class="card default-card p-user-card h-100 border-0 shadow-sm hover-elevate">
+                        <div class="card-body p-4 d-flex flex-column align-items-center text-center">
+                            <div class="avatar-wrapper mb-3 position-relative">
+                                <div class="avatar avatar-lg rounded-circle text-white fw-bold d-flex align-items-center justify-content-center gradient-bg-{{ loop.index % 5 + 1 }}">
+                                    {{ user.username[0]|upper }}
+                                </div>
+                                <span class="status-indicator position-absolute profile-status {% if user.is_online %}bg-success{% else %}bg-secondary{% endif %}" id="status_{{ user.id }}" data-bs-toggle="tooltip" title="{% if user.is_online %}Online{% else %}Offline{% endif %}"></span>
+                            </div>
+                            <h5 class="card-title fw-bold mb-1 text-dark">{{ user.username }}</h5>
+                            <div class="mb-4 text-center">
+                                <p class="text-muted small mb-0 status-text" id="status_text_{{ user.id }}">
+                                    {% if user.is_online %}
+                                        <span class="text-success fw-medium">Online now</span>
+                                    {% else %}
+                                        <span class="text-secondary">Offline</span>
+                                    {% endif %}
+                                </p>
+                                
+                                <div class="last-message-preview mt-2 small text-truncate" style="max-width: 200px;">
+                                    {% if user.last_message %}
+                                        <span class="text-muted fst-italic">
+                                            {% if user.last_message.sender_id == current_user.id %}
+                                                You: {{ user.last_message.content|truncate(20) }}
+                                            {% else %}
+                                                {{ user.last_message.content|truncate(25) }}
+                                            {% endif %}
+                                        </span>
+                                        <div class="text-mini text-muted-50" style="font-size: 0.7rem;">
+                                            {{ user.last_message.timestamp.strftime('%d %b, %H:%M') }}
+                                        </div>
+                                    {% else %}
+                                        <span class="text-muted-50 small">No messages yet</span>
+                                    {% endif %}
+                                </div>
+                            </div>
+                            
+                            <a href="{{ url_for('chat', user_id=user.id) }}" class="btn btn-primary rounded-pill w-100 premium-btn-sm mt-auto">
+                                <i class="fa-solid fa-paper-plane me-2"></i> Message
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            {% else %}
+                <div class="col-12 text-center py-5">
+                    <div class="empty-icon-wrapper mb-3 mx-auto">
+                        <i class="fa-solid fa-users text-muted empty-icon display-3"></i>
+                    </div>
+                    <h5 class="fw-bold">No users in your network yet</h5>
+                    <p class="text-muted mb-0">It seems you are the first member of ChatBoot!</p>
+                </div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    // Live Search Functionality
+    const searchInput = document.getElementById('searchInput');
+    const userCards = document.querySelectorAll('.user-card-wrapper');
+
+    searchInput.addEventListener('input', function() {
+        const query = this.value.toLowerCase();
+        
+        userCards.forEach(card => {
+            const username = card.getAttribute('data-username');
+            if (username.includes(query)) {
+                card.style.display = 'block';
+                // Add tiny animation to make it smooth
+                card.style.animation = 'fadeInUp 0.3s ease forwards';
+            } else {
+                card.style.display = 'none';
+            }
+        });
+    });
+
+    // Socket.IO Status Updates
+    document.addEventListener('DOMContentLoaded', () => {
+        const socket = io();
+        
+        let tooltips = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'))
+        let tooltipList = tooltips.map(function (tooltipTriggerEl) {
+          return new bootstrap.Tooltip(tooltipTriggerEl)
+        });
+
+        socket.on('user_status', function(data) {
+            const statusIndicator = document.getElementById('status_' + data.user_id);
+            const statusText = document.getElementById('status_text_' + data.user_id);
+            
+            if (statusIndicator && statusText) {
+                if (data.status === 'online') {
+                    statusIndicator.classList.remove('bg-secondary');
+                    statusIndicator.classList.add('bg-success');
+                    statusIndicator.setAttribute('title', 'Online');
+                    statusText.innerHTML = '<span class="text-success fw-medium">Online now</span>';
+                } else {
+                    statusIndicator.classList.remove('bg-success');
+                    statusIndicator.classList.add('bg-secondary');
+                    statusIndicator.setAttribute('title', 'Offline');
+                    statusText.innerHTML = '<span class="text-secondary">Offline</span>';
+                }
+                
+                // Update tooltip if initialized
+                try {
+                    let tooltip = bootstrap.Tooltip.getInstance(statusIndicator);
+                    if (tooltip) {
+                        statusIndicator.setAttribute('data-bs-original-title', data.status === 'online' ? 'Online' : 'Offline');
+                        tooltip.show(); // refresh
+                        tooltip.hide(); // hide back
+                    }
+                } catch (e) {
+                    console.log("Tooltip update error:", e);
+                }
+            }
+        });
+    });
+</script>
+{% endblock %}

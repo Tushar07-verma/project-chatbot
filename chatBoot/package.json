@@ -1,0 +1,14 @@
+{
+  "name": "chatboot",
+  "version": "1.0.0",
+  "scripts": {
+    "start": "netlify dev",
+    "build": "netlify build"
+  },
+  "dependencies": {
+    "jsonwebtoken": "^9.0.2"
+  },
+  "devDependencies": {
+    "netlify-cli": "^18.0.0"
+  }
+}
